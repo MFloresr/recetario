@@ -218,6 +218,21 @@ def test_si_el_modelo_principal_esta_saturado_se_usa_el_de_reserva(client, fake_
     assert usados == ["principal", "reserva-1", "reserva-2"]
 
 
+@pytest.mark.parametrize("fallos", [[404, 404], [503, 404]])
+def test_un_modelo_retirado_no_corta_la_cadena(client, fake_ai, settings, monkeypatch, fallos):
+    settings.AI_MODEL = "principal"
+    settings.AI_FALLBACK_MODELS = ["retirado", "bueno"]
+    pendientes = list(fallos)
+
+    def post(self, url, json=None, **kw):
+        if pendientes:
+            return FakeResponse({}, status_code=pendientes.pop(0))
+        return FakeResponse({"choices": [{"message": {"content": "{\"suggestions\": []}"}}]})
+
+    monkeypatch.setattr(requests.Session, "post", post)
+    assert client.post("/api/ai/suggestions/", ENTRADA, format="json").status_code == 200
+
+
 def test_un_error_que_no_es_de_saturacion_no_prueba_las_reservas(client, fake_ai, settings, monkeypatch):
     settings.AI_FALLBACK_MODELS = ["reserva"]
     usados = []

@@ -192,4 +192,13 @@ onBeforeUnmount(() => window.removeEventListener('recetario:sesion-caducada', se
 .foto-receta {
   background-color: rgba(var(--v-theme-on-surface), 0.06);
 }
+/* Son seis apartados: con el ancho mínimo de Vuetify (80 px) se salían de la pantalla */
+.v-bottom-navigation .v-bottom-navigation__content > .v-btn {
+  min-width: 0;
+  flex: 1 1 0;
+  padding-inline: 2px;
+  font-size: 0.7rem;
+  letter-spacing: 0;
+  text-align: center;
+}
 </style>
