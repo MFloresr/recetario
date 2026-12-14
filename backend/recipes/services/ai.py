@@ -6,6 +6,7 @@ otro protocolo se escribe otra subclase de `AIRecipeService` y se registra en `P
 """
 
 import json
+import logging
 import re
 from abc import ABC, abstractmethod
 
@@ -18,6 +19,7 @@ from ..normalization import normalize_name
 
 TIMEOUT = 60
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = (
     "Eres un asistente de cocina. Responde SIEMPRE en español y SOLO con un objeto JSON válido, "
@@ -249,8 +251,10 @@ class OpenAICompatibleService(AIRecipeService):
     # -- comunicación con el proveedor --
 
     def _chat(self, system: str, user: str) -> str:
-        """Pide la respuesta al modelo principal; si está saturado (429/5xx) prueba con los de reserva."""
+        """Pide la respuesta al modelo principal; si está saturado (429/5xx) o ya no existe (404),
+        prueba con los de reserva."""
         respuesta = None
+        saturada = False
         for modelo in [self.model, *self.fallback_models]:
             cuerpo = {
                 "model": modelo,
@@ -269,10 +273,14 @@ class OpenAICompatibleService(AIRecipeService):
                 raise AIServiceError("La IA tardó demasiado en responder. Puedes seguir usando la búsqueda normal.", status_code=504, code="ai_timeout") from exc
             except requests.RequestException as exc:
                 raise AIServiceError("No se pudo conectar con la IA. Puedes seguir usando la búsqueda normal.", status_code=502, code="ai_unreachable") from exc
-            if respuesta.status_code not in RETRYABLE_STATUS:
+            if respuesta.status_code < 400:
+                break
+            logger.warning("El modelo de IA %s respondió %s", modelo, respuesta.status_code)
+            if respuesta.status_code in RETRYABLE_STATUS:
+                saturada = True
+            elif respuesta.status_code != 404:  # clave o petición mal: otro modelo no lo arregla
                 break
         if respuesta.status_code >= 400:
-            saturada = respuesta.status_code in RETRYABLE_STATUS
             raise AIServiceError(
                 ("La IA está saturada ahora mismo" if saturada else "La IA respondió con un error")
                 + f" ({respuesta.status_code}). Puedes seguir usando la búsqueda normal.",
