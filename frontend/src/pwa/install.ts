@@ -2,7 +2,8 @@ import { computed, ref } from 'vue'
 
 /**
  * Instalación de Recetario como aplicación. Chrome, Edge y Android avisan con «beforeinstallprompt»
- * (se guarda para lanzarlo desde nuestro botón); iPhone y iPad no lo tienen y allí se enseñan los pasos.
+ * (se guarda para lanzarlo desde nuestro botón). Si el navegador no avisa (iPhone, iPad, Chrome a veces, o dentro de otra app)
+ * el botón sigue a la vista y enseña los pasos según el dispositivo.
  */
 interface EventoInstalacion extends Event {
   prompt: () => Promise<void>
@@ -12,10 +13,11 @@ interface EventoInstalacion extends Event {
 const evento = ref<EventoInstalacion | null>(null)
 const instalada = ref(false)
 export const esIos = ref(false)
+export const esAndroid = ref(false)
 /** Enseñar el cuadro con los pasos para iPhone/iPad. */
 export const ayudaIos = ref(false)
-/** ¿Hay algo que ofrecer en el botón «Instalar»? */
-export const puedeInstalar = computed(() => !instalada.value && (evento.value !== null || esIos.value))
+/** El botón está siempre a la vista, salvo que la app ya esté instalada. */
+export const puedeInstalar = computed(() => !instalada.value)
 
 let vigilando = false
 
@@ -29,6 +31,7 @@ export function vigilarInstalacion(): void {
   esIos.value =
     /iphone|ipad|ipod/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  esAndroid.value = /android/i.test(navigator.userAgent)
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault() // sin la barrita del navegador: la decisión es de la persona, en nuestro botón
     evento.value = e as EventoInstalacion
@@ -39,11 +42,11 @@ export function vigilarInstalacion(): void {
   })
 }
 
-/** Lanza el cuadro de instalación del navegador o, en iPhone/iPad, explica cómo hacerlo. */
+/** Lanza el cuadro de instalación del navegador o explica cómo hacerlo en este dispositivo. */
 export async function instalar(): Promise<void> {
   const e = evento.value
   if (!e) {
-    if (esIos.value) ayudaIos.value = true
+    ayudaIos.value = true
     return
   }
   evento.value = null // el aviso solo se puede usar una vez

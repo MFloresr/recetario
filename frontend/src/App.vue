@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useDisplay, useTheme } from 'vuetify'
 import DeleteAccountDialog from '@/components/DeleteAccountDialog.vue'
 import { hayGuia, iniciarGuia } from '@/guia/guia'
-import { ayudaIos, instalar, puedeInstalar } from '@/pwa/install'
+import { ayudaIos, esAndroid, esIos, instalar, puedeInstalar } from '@/pwa/install'
 import { useAuthStore } from '@/stores/auth'
 import { usePantryStore } from '@/stores/pantry'
 import { useMealPlanStore } from '@/stores/mealPlan'
@@ -193,12 +193,21 @@ onBeforeUnmount(() => window.removeEventListener('recetario:sesion-caducada', se
 
     <v-dialog v-model="ayudaIos" max-width="420">
       <v-card rounded="xl" class="pa-2">
-        <v-card-title class="text-wrap">Instala Recetario en tu iPhone</v-card-title>
+        <v-card-title class="text-wrap">Instala Recetario como app</v-card-title>
         <v-card-text>
-          <ol class="pl-5">
+          <ol v-if="esIos" class="pl-5">
             <li>Abre esta página en <strong>Safari</strong>.</li>
             <li>Pulsa <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).</li>
             <li>Elige <strong>«Añadir a pantalla de inicio»</strong> y confirma.</li>
+          </ol>
+          <ol v-else-if="esAndroid" class="pl-5">
+            <li>Abre esta página en <strong>Chrome</strong> (no desde dentro de WhatsApp, Instagram u otra app).</li>
+            <li>Pulsa el menú <strong>⋮</strong> de arriba a la derecha.</li>
+            <li>Elige <strong>«Instalar aplicación»</strong> o <strong>«Añadir a la pantalla de inicio»</strong>.</li>
+          </ol>
+          <ol v-else class="pl-5">
+            <li>Usa <strong>Chrome</strong> o <strong>Edge</strong>.</li>
+            <li>Pulsa el icono de instalar que sale a la derecha de la barra de direcciones, o el menú <strong>⋮</strong> y <strong>«Instalar…»</strong>.</li>
           </ol>
           <p class="mt-3 text-body-2">Se abrirá como una app, a pantalla completa.</p>
         </v-card-text>
