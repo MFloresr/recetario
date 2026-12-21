@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay, useTheme } from 'vuetify'
 import DeleteAccountDialog from '@/components/DeleteAccountDialog.vue'
+import { hayGuia, iniciarGuia } from '@/guia/guia'
+import { ayudaIos, instalar, puedeInstalar } from '@/pwa/install'
 import { useAuthStore } from '@/stores/auth'
 import { usePantryStore } from '@/stores/pantry'
 import { useMealPlanStore } from '@/stores/mealPlan'
@@ -102,6 +104,20 @@ onBeforeUnmount(() => window.removeEventListener('recetario:sesion-caducada', se
         <v-icon icon="mdi-chef-hat" class="mr-1" aria-hidden="true" />Recetario
       </v-app-bar-title>
       <v-btn
+        v-if="auth.autenticado && hayGuia(route.name)"
+        icon="mdi-help-circle-outline"
+        aria-label="Guía paso a paso de esta pantalla"
+        data-guia="guia"
+        @click="iniciarGuia(route.name)"
+      />
+      <v-btn
+        v-if="puedeInstalar"
+        icon="mdi-download-outline"
+        aria-label="Instalar Recetario como app"
+        data-guia="instalar"
+        @click="instalar"
+      />
+      <v-btn
         icon="mdi-theme-light-dark"
         aria-label="Cambiar entre tema claro y oscuro"
         @click="alternarTema"
@@ -175,6 +191,21 @@ onBeforeUnmount(() => window.removeEventListener('recetario:sesion-caducada', se
 
     <DeleteAccountDialog v-model="borrandoCuenta" @eliminada="cuentaEliminada" />
 
+    <v-dialog v-model="ayudaIos" max-width="420">
+      <v-card rounded="xl" class="pa-2">
+        <v-card-title class="text-wrap">Instala Recetario en tu iPhone</v-card-title>
+        <v-card-text>
+          <ol class="pl-5">
+            <li>Abre esta página en <strong>Safari</strong>.</li>
+            <li>Pulsa <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).</li>
+            <li>Elige <strong>«Añadir a pantalla de inicio»</strong> y confirma.</li>
+          </ol>
+          <p class="mt-3 text-body-2">Se abrirá como una app, a pantalla completa.</p>
+        </v-card-text>
+        <v-card-actions><v-spacer /><v-btn color="primary" variant="flat" @click="ayudaIos = false">Entendido</v-btn></v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <v-snackbar
       v-model="ui.aviso.visible"
       :color="ui.aviso.color"
@@ -192,6 +223,28 @@ onBeforeUnmount(() => window.removeEventListener('recetario:sesion-caducada', se
 .foto-receta {
   background-color: rgba(var(--v-theme-on-surface), 0.06);
 }
+/* Globo de la guía paso a paso (Driver.js): usa los colores del tema activo */
+.driver-popover.guia-recetario {
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.15);
+  border-radius: 16px;
+  padding: 16px 18px;
+  max-width: min(340px, calc(100vw - 24px));
+}
+.driver-popover.guia-recetario .driver-popover-title { font-size: 1.1rem; font-weight: 800; }
+.driver-popover.guia-recetario .driver-popover-description { color: rgb(var(--v-theme-on-surface)); opacity: 0.85; line-height: 1.5; }
+.driver-popover.guia-recetario .driver-popover-arrow-side-top { border-top-color: rgb(var(--v-theme-surface)); }
+.driver-popover.guia-recetario .driver-popover-arrow-side-bottom { border-bottom-color: rgb(var(--v-theme-surface)); }
+.driver-popover.guia-recetario .driver-popover-arrow-side-left { border-left-color: rgb(var(--v-theme-surface)); }
+.driver-popover.guia-recetario .driver-popover-arrow-side-right { border-right-color: rgb(var(--v-theme-surface)); }
+.driver-popover.guia-recetario .driver-popover-progress-text { color: rgb(var(--v-theme-on-surface)); opacity: 0.7; }
+.driver-popover.guia-recetario .driver-popover-footer button {
+  min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(var(--v-theme-on-surface), 0.2);
+  background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface)); text-shadow: none; font-weight: 600;
+}
+.driver-popover.guia-recetario .driver-popover-footer .driver-popover-next-btn { background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); border-color: rgb(var(--v-theme-primary)); }
+.driver-popover.guia-recetario .driver-popover-close-btn { color: rgb(var(--v-theme-on-surface)); min-width: 44px; min-height: 44px; }
 /* Son seis apartados: con el ancho mínimo de Vuetify (80 px) se salían de la pantalla */
 .v-bottom-navigation .v-bottom-navigation__content > .v-btn {
   min-width: 0;
