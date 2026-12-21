@@ -27,7 +27,7 @@ const MENU: Paso = {
 }
 const TEMA: Paso = { el: '[aria-label="Cambiar entre tema claro y oscuro"]', titulo: 'Claro u oscuro', texto: 'Cambia el aspecto de la app. Se recuerda en este dispositivo.', lado: 'bottom' }
 const CUENTA: Paso = { el: '[aria-label="Mi cuenta"]', titulo: 'Tu cuenta', texto: 'Privacidad, cerrar sesión y borrar tu cuenta con todos tus datos.', lado: 'bottom' }
-const INSTALAR: Paso = { el: '[data-guia="instalar"]', titulo: 'Instálala como app', texto: 'Ábrela desde la pantalla de inicio, a pantalla completa. Este paso solo aparece si tu dispositivo permite instalarla.', lado: 'bottom' }
+const INSTALAR: Paso = { el: '[data-guia="instalar"]', titulo: 'Instálala como app', texto: 'Ábrela desde la pantalla de inicio, a pantalla completa. Este paso desaparece cuando ya la has instalado.', lado: 'bottom' }
 const CABECERA = [MENU, INSTALAR, TEMA, CUENTA]
 
 const GUIAS: Record<string, Paso[]> = {
